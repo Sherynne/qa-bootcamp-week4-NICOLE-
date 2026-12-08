@@ -1,15 +1,17 @@
+
 package io.tana.bootcamp.api;
 
-import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.notNullValue;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import static io.restassured.RestAssured.given;
+
 class ToolshopApiTest {
 
-    private static final String BASE_URL = "https://api.practicesoftwaretesting.com";
+    private static final String BASE_URL =
+        "https://api-with-bugs.practicesoftwaretesting.com";
 
     private String cartId;
 
@@ -55,6 +57,7 @@ class ToolshopApiTest {
                 .delete("/carts/" + cartId)
             .then()
                 .statusCode(204);
+
             cartId = null;
         }
     }
