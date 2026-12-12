@@ -4,7 +4,7 @@
 **Application:** Toolshop  
 **Test environment:** Live Toolshop website and API  
 **Planned duration:** Three days  
-**Plan status:** Updated – product-owner answers incorporated; remaining assumptions documented  
+**Plan status:** Updated – product-owner answers incorporated; remaining assumptions documented; TS-06, TS-07, TS-08 and TS-12 executed (see Section 8)  
 **Release representation:** The live site is being used as a stand-in for release 2.4. Any release recommendation is conditional on the live site matching the intended release.
 
 ---
@@ -136,13 +136,13 @@ Testing will start with the highest-ranked risks. Core search, price filtering, 
 | TS-03 | Exclude products below and above the selected price range (negative/boundary). | 1. Identify products below, within and above a chosen range. 2. Apply the range. 3. Inspect returned prices. | Only products within the selected range are returned. Products below and above it are excluded. | Brief; Product owner answer | API + UI | Yes |
 | TS-04 | Reject or clearly handle a minimum price greater than the maximum (negative). | 1. Enter a minimum greater than the maximum. 2. Apply the filter. 3. Inspect the UI/API response and feedback. | The invalid range is clearly rejected or explained. It is not silently presented as an ordinary valid search with zero matches. | Assumption A4 | API + UI | Yes |
 | TS-05 | Apply minimum-only and maximum-only price filters (boundary/positive). | 1. Apply a minimum without a maximum. 2. Record results. 3. Apply a maximum without a minimum. 4. Record results. | Each one-sided range returns products satisfying the specified bound, if one-sided filtering is supported. | Assumption A5 | API + UI | Yes, after confirmation |
-| TS-06 | Search using a valid exact product name (positive). | 1. Retrieve a current product name from the catalogue. 2. Search for that name. 3. Compare results with the catalogue. | Matching product(s) are returned and unrelated products are excluded. | Brief; Product owner answer | API + UI | Yes |
-| TS-07 | Search using a partial product name (positive). | 1. Select a current product name. 2. Search using a distinctive substring. 3. Inspect matching products. | Products containing the partial search term anywhere in their names are returned. | Product owner answer | API + UI | Yes |
-| TS-08 | Search using different letter casing (positive/boundary). | 1. Search for a term in lowercase. 2. Repeat in uppercase and mixed case. 3. Compare result sets. | Equivalent searches return equivalent results regardless of letter casing. | Product owner answer | API + UI | Yes |
+| TS-06 | Search using a valid exact product name (positive). | 1. Retrieve a current product name from the catalogue. 2. Search for that name. 3. Compare results with the catalogue. | Matching product(s) are returned and unrelated products are excluded. | Brief; Product owner answer | API + UI | Yes – UI automated (`tests/ui/search.spec.ts`); API comparison not yet done |
+| TS-07 | Search using a partial product name (positive). | 1. Select a current product name. 2. Search using a distinctive substring. 3. Inspect matching products. | Products containing the partial search term anywhere in their names are returned. | Product owner answer | API + UI | Yes – UI automated (`tests/ui/search-partial.spec.ts`); API comparison not yet done |
+| TS-08 | Search using different letter casing (positive/boundary). | 1. Search for a term in lowercase. 2. Repeat in uppercase and mixed case. 3. Compare result sets. | Equivalent searches return equivalent results regardless of letter casing. | Product owner answer | API + UI | Yes – UI automated (`tests/ui/search-partial.spec.ts`); API comparison not yet done |
 | TS-09 | Search for a term with no matching products (negative). | 1. Use a distinctive term confirmed not to exist in the current catalogue. 2. Search. 3. Inspect the UI and API response. | No products are returned and the UI displays a clear no-results message. | Product owner answer | API + UI | Yes |
 | TS-10 | Clear the search field (boundary). | 1. Search for a term that returns products. 2. Clear the search field. 3. Observe the result list. | The full current catalogue is displayed. | Product owner answer | UI + API | Yes |
 | TS-11 | Search a product description rather than its name (negative/coverage). | 1. Identify a word present in a product description but not its name. 2. Search for that word. 3. Inspect results. | Results follow the confirmed searchable-field rule. Until clarified, searching product descriptions is not assumed to be supported. | Assumption A1 | API + UI | Manual investigation first |
-| TS-12 | Filter by a valid category (positive). | 1. Retrieve current categories and IDs. 2. Select a category. 3. Verify every returned product's category association. | All returned products belong to the selected category and unrelated products are excluded. | Brief; API documentation | API + UI | Yes |
+| TS-12 | Filter by a valid category (positive). | 1. Retrieve current categories and IDs. 2. Select a category. 3. Verify every returned product's category association. | All returned products belong to the selected category and unrelated products are excluded. | Brief; API documentation | API + UI | Yes – API automated (`tests/api/category-filter.spec.ts`); UI comparison not yet done |
 | TS-13 | Select a parent category with products in subcategories (positive/edge). | 1. Retrieve the current category tree. 2. Identify a parent and its descendants. 3. Select the parent. 4. Compare results with descendant-category products. | Results include the parent and descendant products if that is the confirmed rule. | Assumption A2 | API + UI | Yes, after confirmation |
 | TS-14 | Select a category with no matching products (negative). | 1. Dynamically identify an available category with no products, if one exists. 2. Apply it. 3. Inspect the result state. | An empty result is shown with a clear message. No unrelated products appear. | Product owner answer | API + UI | Yes, if suitable data exists |
 | TS-15 | Select multiple categories (positive/edge). | 1. Attempt to select two categories. 2. Inspect selected controls and results. 3. Compare with the confirmed selection rule. | The UI and API follow the agreed single- or multiple-category behaviour. | Assumption A3 | UI + API | Yes, after confirmation |
@@ -177,16 +177,20 @@ Testing will start with the highest-ranked risks. Core search, price filtering, 
 
 ### Automation approach
 
-UI scenarios will use TypeScript and Playwright UI automation. API scenarios will use TypeScript API automation.
+UI scenarios use TypeScript and Playwright UI automation. API scenarios use TypeScript API automation.
 
 Automation should prioritise repeatable, stable and high-risk behaviours. Test data should be discovered dynamically at runtime. Do not hard-code product counts, product IDs or category IDs.
 
-The initial automation selection is:
+The automated scenarios so far are:
 
-1. **TS-06 – Search using a valid exact product name:** UI automation using Playwright.
-2. **TS-12 – Filter by a valid category:** API automation using TypeScript.
+1. **TS-06 – Search using a valid exact product name:** UI, Playwright (`tests/ui/search.spec.ts`).
+2. **TS-12 – Filter by a valid category:** API, Playwright `request` fixture (`tests/api/category-filter.spec.ts`).
+3. **TS-07 – Search using a partial product name:** UI, Playwright (`tests/ui/search-partial.spec.ts`).
+4. **TS-08 – Search using different letter casing:** UI, Playwright (`tests/ui/search-partial.spec.ts`).
 
-Price filtering remains a high-priority risk, but its API automation should follow investigation of the correct endpoint and supported parameters.
+All four are read-only, discover their test data at runtime, use no fixed waits (`expect.poll` and auto-waiting locators), and use a page object (`tests/Pages/HomePage.ts`) for UI locators.
+
+Price filtering (TS-01 to TS-05) remains the highest-ranked risk. Its automation is deferred until the endpoint and parameters used by the UI have been confirmed from the browser's network requests and the API documentation.
 
 ## 6. Test Data and Environment
 
@@ -305,3 +309,32 @@ The release summary will include:
 ### Final recommendation statement
 
 The QA recommendation is based on testing the live Toolshop site and API as a stand-in for release 2.4. It is valid for the release only if the team confirms that the live environment matches the intended release in functionality, configuration and deployed changes. If that equivalence cannot be confirmed, the recommendation will be conditional and the limitation will be stated explicitly.
+
+## 8. Execution Results
+
+**Execution date:** 12 December 2026  
+**Environment:** Live Toolshop site and API (stand-in for release 2.4), Chromium via Playwright  
+**Note:** Catalogue data was discovered at runtime. In these runs the product used was "Combination Pliers".
+
+| Scenario | Type run | Result | Observation | Evidence |
+|---|---|---|---|---|
+| TS-06 | UI (automated) | Pass | Searched for a product name taken from the catalogue at runtime ("Combination Pliers"). Results were filtered to exactly that product. | screenshots/TS-06-search-success.png |
+| TS-07 | UI (automated) | Pass | Searched "Pliers", a partial term taken from the product name. All returned products contained the term and "Combination Pliers" was among them. | screenshots/TS-07-partial-search.png |
+| TS-08 | UI (automated) | Pass | Searched "PLIERS" in uppercase. All returned products contained the term and "Combination Pliers" was among them, matching the mixed-case search. | screenshots/TS-08-case-insensitive.png |
+| TS-12 | API (automated) | Pass | `GET /categories`, then `GET /products?by_category=<id>`. Returned HTTP 200, and every product's `category.id` matched the requested category. | Terminal output (evidence-TS-12.txt) |
+
+### Scenarios not yet run
+
+TS-01 to TS-05, TS-09 to TS-11 and TS-13 to TS-33 have not been executed. They are not recorded as passed. Price filtering (TS-01 to TS-05) is the next priority.
+
+### Limits of these results
+
+- TS-06, TS-07 and TS-08 each used one search term from one product. They show the behaviour works for that case, not for every product.
+- TS-06, TS-07 and TS-08 were checked in the UI only. TS-12 was checked through the API only. The UI/API consistency check (A8, TS-24) has not been done.
+- In TS-07 and TS-08, every result contained the search term in its name. This is consistent with A1 (search matches names) for this term, but it does not confirm whether descriptions are searched (TS-11).
+- On the unfiltered homepage, "Pliers" and "Combination Pliers" both appear. A search for "Combination Pliers" returned only the exact product, so the TS-06 test waits for the list to filter before checking results (it uses `expect.poll`).
+- TS-12 selected the first category that returned products. It did not test parent/subcategory behaviour (A2, TS-13).
+
+### Defects
+
+No defects found in the scenarios run so far. If any are found, they will be recorded in `docs/defects.md`.
